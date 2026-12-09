@@ -11,6 +11,8 @@ class DashboardModel extends ChangeNotifier {
   List<RecordData> categories = [];
   List<RecordData> requests = [];
   List<Service> services = [];
+  Set<String> favorites = {};
+  List<RecordData> notifications = [];
   bool busy = false;
   bool ready = false;
   bool _disposed = false;
@@ -22,6 +24,7 @@ class DashboardModel extends ChangeNotifier {
   List<Service> get filtered => services
       .where(
         (service) =>
+            service.isPublished &&
             (categoryId == null || service.categoryId == categoryId) &&
             service.title.toLowerCase().contains(query.trim().toLowerCase()),
       )
@@ -39,6 +42,8 @@ class DashboardModel extends ChangeNotifier {
     categories = await repository.categories();
     services = await repository.services();
     requests = await repository.requests();
+    favorites = await repository.favorites();
+    notifications = await repository.notifications();
     ready = true;
   }
 
@@ -53,6 +58,12 @@ class DashboardModel extends ChangeNotifier {
       return true;
     } catch (exception) {
       error = switch (exception) {
+        PostgrestException(message: 'El cliente debe aceptar la cotización') =>
+          'El cliente debe aceptar la cotización desde el expediente.',
+        PostgrestException(
+          message: 'El horario está fuera de la disponibilidad del proveedor',
+        ) =>
+          'El horario está fuera de la disponibilidad del proveedor.',
         PostgrestException(code: '23001' || '23503') =>
           'Este servicio tiene solicitudes asociadas.',
         _ => 'La operación falló. Comprueba tu conexión e inténtalo de nuevo.',

@@ -14,12 +14,16 @@ class ServiceMap extends StatefulWidget {
     this.selected,
     this.onSelect,
     this.onService,
+    this.focused,
+    this.focusRevision = 0,
     super.key,
   });
   final List<Service> services;
   final LatLng? selected;
   final ValueChanged<LatLng>? onSelect;
   final ValueChanged<Service>? onService;
+  final Service? focused;
+  final int focusRevision;
 
   @override
   State<ServiceMap> createState() => _ServiceMapState();
@@ -31,6 +35,21 @@ class _ServiceMapState extends State<ServiceMap> {
   bool locating = false;
   bool tilesFailed = false;
   int tileAttempt = 0;
+
+  @override
+  void didUpdateWidget(covariant ServiceMap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final service = widget.focused;
+    if (service != null &&
+        (oldWidget.focused?.id != service.id ||
+            oldWidget.focusRevision != widget.focusRevision)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.focused?.id == service.id) {
+          controller.move(service.location, 16);
+        }
+      });
+    }
+  }
 
   void showTileError() {
     if (tilesFailed) return;
@@ -101,7 +120,7 @@ class _ServiceMapState extends State<ServiceMap> {
           initialZoom: 12,
           minZoom: 3,
           maxZoom: 19,
-          backgroundColor: mint,
+          backgroundColor: ink,
           onTap: (_, point) => widget.onSelect?.call(point),
         ),
         children: [
@@ -125,9 +144,11 @@ class _ServiceMapState extends State<ServiceMap> {
                   child: IconButton(
                     tooltip: service.title,
                     onPressed: () => widget.onService?.call(service),
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.location_on,
-                      color: lagoon,
+                      color: widget.focused?.id == service.id
+                          ? const Color(0xffbe264c)
+                          : const Color(0xff5a39a4),
                       size: 36,
                     ),
                   ),
@@ -159,6 +180,7 @@ class _ServiceMapState extends State<ServiceMap> {
         top: 12,
         right: 12,
         child: Card(
+          color: Theme.of(context).colorScheme.surface,
           child: Column(
             children: [
               IconButton(
@@ -191,6 +213,7 @@ class _ServiceMapState extends State<ServiceMap> {
           left: 12,
           right: 80,
           child: Card(
+            color: Theme.of(context).colorScheme.surface,
             child: ListTile(
               dense: true,
               title: const Text('Algunas zonas del mapa no cargaron.'),

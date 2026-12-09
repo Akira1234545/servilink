@@ -1,4 +1,4 @@
--- Ejecutar después de aplicar la migración inicial. Todos los datos se revierten.
+-- Ejecutar después de aplicar todas las migraciones. Los datos se revierten.
 begin;
 
 insert into auth.users (id) values
@@ -18,7 +18,10 @@ declare
   disposable_id uuid;
   accepted_request uuid;
   rejected_request uuid;
+  quoted_request uuid;
+  quote_id uuid;
   affected int;
+  appointment constant timestamptz := ((now() at time zone 'America/La_Paz')::date + 2 + time '10:00') at time zone 'America/La_Paz';
 begin
   perform set_config('request.jwt.claim.sub', owner_id::text, true);
   insert into public.profiles (id, full_name) values (owner_id, 'Profesional de prueba');
@@ -53,6 +56,10 @@ begin
 
   perform set_config('request.jwt.claim.sub', client_id::text, true);
   insert into public.profiles (id, full_name) values (client_id, 'Cliente de prueba');
+  insert into public.favorite_services (service_id) values (service_id_to_test);
+  if not exists (select 1 from public.favorite_services where service_id = service_id_to_test) then
+    raise exception 'No se guardó el favorito';
+  end if;
 
   update public.profiles set description = 'Cambio indebido' where id = owner_id;
   get diagnostics affected = row_count;
@@ -75,16 +82,52 @@ begin
     returning id into accepted_request;
   insert into public.requests (service_id, description) values (service_id_to_test, 'Solicitud B')
     returning id into rejected_request;
+  insert into public.requests (service_id, description) values (service_id_to_test, 'Solicitud cotizada')
+    returning id into quoted_request;
+  insert into public.request_messages (request_id, body) values (quoted_request, 'Consulta del cliente');
 
   update public.requests set status = 'accepted' where id = accepted_request;
   get diagnostics affected = row_count;
   if affected <> 0 then raise exception 'El cliente cambió el estado de su solicitud'; end if;
 
   perform set_config('request.jwt.claim.sub', outsider_id::text, true);
+  if exists (select 1 from public.favorite_services) or exists (select 1 from public.request_notifications) then
+    raise exception 'Un tercero vio actividad privada';
+  end if;
   if exists (select 1 from public.requests where id in (accepted_request, rejected_request)) then
     raise exception 'Un tercero accedió a las solicitudes';
   end if;
 
+  perform set_config('request.jwt.claim.sub', owner_id::text, true);
+  if not exists (select 1 from public.request_notifications where request_id = quoted_request and event = 'message') then
+    raise exception 'El proveedor no recibió la notificación del mensaje';
+  end if;
+  update public.request_notifications set read_at = now() where read_at is null;
+  if exists (select 1 from public.request_notifications where read_at is null) then
+    raise exception 'No se marcaron las notificaciones propias';
+  end if;
+  update public.services set publication_state = 'paused' where id = service_id_to_test;
+  perform public.offer_request_quote(quoted_request, 50, 20, 'Inspección', 'Un día', appointment);
+  select id into strict quote_id from public.request_quotes where request_id = quoted_request;
+  perform set_config('request.jwt.claim.sub', outsider_id::text, true);
+  if exists (select 1 from public.services where id = service_id_to_test)
+    or exists (select 1 from public.request_quotes where id = quote_id)
+    or exists (select 1 from public.request_messages where request_id = quoted_request) then
+    raise exception 'Un tercero vio datos privados o una publicación pausada';
+  end if;
+  perform set_config('request.jwt.claim.sub', client_id::text, true);
+  if not exists (select 1 from public.services where id = service_id_to_test) then
+    raise exception 'El cliente perdió acceso a su servicio pausado';
+  end if;
+  perform public.answer_request_quote(quote_id, 'changes', 'Ajustar el alcance');
+  perform set_config('request.jwt.claim.sub', owner_id::text, true);
+  perform public.offer_request_quote(quoted_request, 60, 20, 'Inspección y diagnóstico', 'Dos días', appointment);
+  select id into strict quote_id from public.request_quotes where request_id = quoted_request and response = 'offered';
+  perform set_config('request.jwt.claim.sub', client_id::text, true);
+  perform public.answer_request_quote(quote_id, 'accepted', 'De acuerdo');
+  if not exists (select 1 from public.requests where id = quoted_request and status = 'accepted') then
+    raise exception 'Aceptar una cotización no actualizó la solicitud';
+  end if;
   perform set_config('request.jwt.claim.sub', owner_id::text, true);
   begin
     update public.requests set status = 'completed' where id = accepted_request;
@@ -94,7 +137,66 @@ begin
   end;
 
   update public.requests set status = 'accepted' where id = accepted_request;
-  update public.requests set status = 'completed' where id = accepted_request;
+  insert into public.provider_hours (weekday, opens_minute, closes_minute)
+    values (extract(isodow from appointment at time zone 'America/La_Paz')::smallint, 540, 720);
+  insert into public.provider_days_off (day) values ((appointment at time zone 'America/La_Paz')::date);
+  begin
+    perform public.advance_service_request(accepted_request, 'propose', appointment);
+    raise exception 'Se aceptó una propuesta en un día bloqueado';
+  exception when raise_exception then
+    if sqlerrm <> 'El horario está fuera de la disponibilidad del proveedor' then raise; end if;
+  end;
+  delete from public.provider_days_off where day = (appointment at time zone 'America/La_Paz')::date;
+  begin
+    perform public.advance_service_request(accepted_request, 'propose', appointment - interval '2 hours');
+    raise exception 'Se aceptó una propuesta antes de abrir';
+  exception when raise_exception then
+    if sqlerrm <> 'El horario está fuera de la disponibilidad del proveedor' then raise; end if;
+  end;
+  perform public.advance_service_request(accepted_request, 'propose', appointment);
+  perform set_config('request.jwt.claim.sub', client_id::text, true);
+  perform public.advance_service_request(accepted_request, 'confirm_appointment', appointment);
+  perform set_config('request.jwt.claim.sub', owner_id::text, true);
+  perform public.advance_service_request(accepted_request, 'propose', appointment + interval '1 hour');
+  perform set_config('request.jwt.claim.sub', client_id::text, true);
+  perform public.advance_service_request(accepted_request, 'confirm_appointment', appointment + interval '1 hour');
+  perform set_config('request.jwt.claim.sub', owner_id::text, true);
+  perform public.advance_service_request(quoted_request, 'propose', appointment + interval '1 hour');
+  perform set_config('request.jwt.claim.sub', client_id::text, true);
+  begin
+    perform public.advance_service_request(quoted_request, 'confirm_appointment', appointment + interval '1 hour');
+    raise exception 'Se permitió reservar dos citas a la misma hora';
+  exception when raise_exception then
+    if sqlerrm <> 'El proveedor ya tiene una cita a esa hora' then raise; end if;
+  end;
+  perform set_config('request.jwt.claim.sub', owner_id::text, true);
+  perform public.advance_service_request(accepted_request, 'start');
+  perform public.advance_service_request(accepted_request, 'deliver', note => 'Primera entrega');
+  begin
+    perform public.advance_service_request(accepted_request, 'confirm_delivery');
+    raise exception 'El proveedor confirmó su propia entrega';
+  exception when raise_exception then
+    if sqlerrm <> 'Todavía no hay una entrega para confirmar' then raise; end if;
+  end;
+  perform set_config('request.jwt.claim.sub', client_id::text, true);
+  perform public.advance_service_request(accepted_request, 'request_corrections', note => 'Ajustar informe');
+  perform set_config('request.jwt.claim.sub', owner_id::text, true);
+  perform public.advance_service_request(accepted_request, 'deliver', note => 'Informe corregido');
+  perform set_config('request.jwt.claim.sub', client_id::text, true);
+  perform public.advance_service_request(accepted_request, 'confirm_delivery');
+  perform public.publish_service_review(accepted_request, 4::smallint, 'Buen trabajo');
+  perform public.publish_service_review(accepted_request, 5::smallint, 'Informe completo');
+  if (select count(id) from public.service_reviews where service_id = service_id_to_test) <> 1
+    or not exists (select id from public.service_reviews where service_id = service_id_to_test and rating = 5) then
+    raise exception 'La edición duplicó la reseña o perdió la calificación';
+  end if;
+  perform set_config('request.jwt.claim.sub', owner_id::text, true);
+  begin
+    perform public.publish_service_review(accepted_request, 5::smallint, 'Reseña del proveedor');
+    raise exception 'El proveedor reseñó su propio trabajo';
+  exception when raise_exception then
+    if sqlerrm <> 'Solo el cliente puede reseñar un trabajo cuya entrega confirmó' then raise; end if;
+  end;
   update public.requests set status = 'rejected' where id = rejected_request;
 
   begin
@@ -115,6 +217,29 @@ begin
     or not exists (select 1 from public.requests where id = rejected_request and status = 'rejected') then
     raise exception 'El cliente no vio ambos estados finales';
   end if;
+  if not exists (
+    select 1 from public.requests
+    where id = accepted_request
+      and jsonb_array_length(status_history) = 2
+      and status_history->0->>'status' = 'accepted'
+      and status_history->1->>'status' = 'completed'
+      and (status_history->1->>'at')::timestamptz = status_changed_at
+      and scheduled_at = appointment + interval '1 hour'
+      and jsonb_array_length(work_history) = 9
+  ) or not exists (
+    select 1 from public.requests
+    where id = rejected_request
+      and jsonb_array_length(status_history) = 1
+      and status_history->0->>'status' = 'rejected'
+  ) then
+    raise exception 'No se registraron correctamente las transiciones';
+  end if;
+  begin
+    update public.requests set status_history = '[]'::jsonb
+      where id = accepted_request;
+    raise exception 'El cliente pudo alterar el historial';
+  exception when insufficient_privilege then null;
+  end;
 end;
 $test$;
 

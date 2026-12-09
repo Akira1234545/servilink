@@ -4,10 +4,13 @@ import 'package:provider/provider.dart';
 import 'package:servilink/core/servilink_theme.dart';
 import 'package:servilink/main.dart';
 import 'package:servilink/models/catalog.dart';
+import 'package:servilink/models/public_directory.dart';
 import 'package:servilink/repositories/servilink_repository.dart';
 import 'package:servilink/viewmodels/dashboard_model.dart';
 import 'package:servilink/views/auth_view.dart';
 import 'package:servilink/views/dashboard_view.dart';
+import 'package:servilink/views/service_details_page.dart';
+import 'package:servilink/views/service_calendar.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 class _UnusedRepository implements ServiLinkRepository {
@@ -18,9 +21,82 @@ class _UnusedRepository implements ServiLinkRepository {
 class _CatalogRepository extends _UnusedRepository {
   @override
   String get userId => 'client';
+
+  @override
+  Future<List<RecordData>> reviews(String serviceId) async => [
+    {'rating': 5, 'comment': 'Trabajo bien explicado'},
+  ];
 }
 
 void main() {
+  testWidgets('La agenda distingue citas y solicitudes por programar', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 880);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final today = DateTime.now();
+    final date = DateTime(today.year, today.month, 12, 14, 30);
+    final accepted = <String, dynamic>{
+      'id': 'accepted',
+      'status': 'accepted',
+      'description': 'Horario por acordar',
+      'services': {'title': 'Servicio por programar', 'professional_id': 'me'},
+    };
+    Map<String, dynamic>? opened;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: servilinkTheme(),
+        home: Scaffold(
+          body: ServiceCalendar(
+            userId: 'me',
+            onSchedule: (row) => opened = row,
+            requests: [
+              accepted,
+              {
+                'id': 'scheduled',
+                'status': 'accepted',
+                'scheduled_at': date.toUtc().toIso8601String(),
+                'description': 'Visita acordada',
+                'services': {
+                  'title': 'Servicio con cita',
+                  'professional_id': 'other',
+                },
+              },
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(
+      find.text('Como cliente · ${calendarAppointmentLabel(date)}'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('13'));
+    await tester.pumpAndSettle();
+    expect(find.text('Servicio con cita'), findsNothing);
+    await tester.tap(find.text('Servicio por programar'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Programar'));
+    await tester.tap(find.text('Programar'));
+    expect(opened, same(accepted));
+  });
+
+  testWidgets('La ficha del directorio ofrece el contacto oficial', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: servilinkTheme(),
+        home: ServiceDetailsPage(service: publicDirectory.first, owned: false),
+      ),
+    );
+    expect(find.text('Nilenium'), findsOneWidget);
+    expect(find.text('Sitio oficial y contacto'), findsOneWidget);
+    expect(find.text('Solicitar'), findsNothing);
+  });
+
   testWidgets('Informa cuando falta la configuración de Supabase', (
     tester,
   ) async {
@@ -81,10 +157,23 @@ void main() {
     expect(find.text('No encontramos servicios.'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField), 'luminarias');
     await tester.pump();
-    await tester.tap(find.text('Instalación de luminarias'));
+    final service = find.text('Instalación de luminarias');
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -220));
+    await tester.pumpAndSettle();
+    await tester.tap(service);
     await tester.pumpAndSettle();
     expect(find.text('Instalación y revisión de luces.'), findsOneWidget);
+    expect(find.text('Encargado del servicio'), findsOneWidget);
+    expect(find.text('5.0 de 5 · 1 reseña'), findsOneWidget);
     expect(find.text('Solicitar'), findsOneWidget);
+    expect(find.byTooltip('Guardar en favoritos'), findsOneWidget);
+  });
+
+  test('Las fotos requieren enlaces HTTPS sin credenciales', () {
+    expect(isServicePhotoUrl('https://example.com/photo.webp'), isTrue);
+    expect(isServicePhotoUrl('http://example.com/photo.webp'), isFalse);
+    expect(isServicePhotoUrl('https://name:password@example.com/a'), isFalse);
+    expect(isServicePhotoUrl('https://example.com/a b'), isFalse);
   });
 
   testWidgets(

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/servilink_theme.dart';
+import '../core/servilink_surfaces.dart';
 import '../repositories/servilink_repository.dart';
 
 class AuthView extends StatefulWidget {
@@ -91,92 +92,69 @@ class _AuthViewState extends State<AuthView> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final wide = constraints.maxWidth >= 860;
-          final formPanel = _formPanel(context);
-          final intro = _intro(context, wide);
-          return Center(
-            child: SingleChildScrollView(
-              padding: EdgeInsets.all(wide ? 36 : 16),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1080),
-                child: wide
-                    ? Row(
-                        children: [
-                          Expanded(child: intro),
-                          const SizedBox(width: 28),
-                          Expanded(child: formPanel),
-                        ],
-                      )
-                    : Column(
-                        children: [
-                          intro,
-                          const SizedBox(height: 16),
-                          formPanel,
-                        ],
-                      ),
+    body: ServiLinkBackdrop(
+      child: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final wide = constraints.maxWidth >= 860;
+            final formPanel = _formPanel(context);
+            final intro = _intro(context, wide);
+            return Center(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.all(wide ? 46 : 18),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1200),
+                  child: wide
+                      ? Row(
+                          children: [
+                            Expanded(flex: 5, child: intro),
+                            const SizedBox(width: 52),
+                            Expanded(flex: 4, child: formPanel),
+                          ],
+                        )
+                      : Column(
+                          children: [
+                            intro,
+                            const SizedBox(height: 16),
+                            formPanel,
+                          ],
+                        ),
+                ),
               ),
-            ),
-          );
-        },
-      ),
-    ),
-  );
-
-  Widget _intro(BuildContext context, bool wide) => ClipRRect(
-    borderRadius: BorderRadius.circular(26),
-    child: ColoredBox(
-      color: ink,
-      child: SizedBox(
-        height: wide ? 470 : 152,
-        width: double.infinity,
-        child: Stack(
-          children: [
-            Positioned.fill(child: CustomPaint(painter: _RouteArtwork())),
-            Padding(
-              padding: EdgeInsets.all(wide ? 32 : 20),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const ServiLinkWordmark(),
-                  if (wide)
-                    const Text(
-                      'Profesionales\ncerca de ti.',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 38,
-                        height: 1.06,
-                        letterSpacing: -1.1,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    )
-                  else
-                    const Text(
-                      'Servicios cerca de ti',
-                      style: TextStyle(
-                        color: mint,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
+            );
+          },
         ),
       ),
     ),
   );
 
+  Widget _intro(BuildContext context, bool wide) => Padding(
+    padding: EdgeInsets.symmetric(horizontal: wide ? 14 : 5, vertical: 12),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const ServiLinkWordmark(),
+        SizedBox(height: wide ? 58 : 22),
+        Text(
+          wide ? 'Profesionales\ncerca de ti.' : 'Servicios cerca de ti',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: wide ? 66 : 31,
+            height: .99,
+            letterSpacing: wide ? -2.7 : -.8,
+            fontWeight: FontWeight.w800,
+            shadows: const [Shadow(color: Color(0xbb09151c), blurRadius: 18)],
+          ),
+        ),
+      ],
+    ),
+  );
   Widget _formPanel(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      margin: EdgeInsets.zero,
+    return GlassPanel(
+      radius: 28,
       child: Padding(
-        padding: const EdgeInsets.all(26),
+        padding: const EdgeInsets.all(30),
         child: Form(
           key: form,
           child: AutofillGroup(
@@ -289,40 +267,4 @@ class _AuthViewState extends State<AuthView> {
       ),
     );
   }
-}
-
-class _RouteArtwork extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final grid = Paint()
-      ..color = const Color(0xff315451)
-      ..strokeWidth = 1;
-    for (var x = -h; x < w; x += 34) {
-      canvas.drawLine(Offset(x, h), Offset(x + h * .8, 0), grid);
-    }
-    for (var y = 18.0; y < h; y += 32) {
-      canvas.drawLine(Offset(0, y), Offset(w, y), grid);
-    }
-    final start = Offset(w * .19, h * .55);
-    final end = Offset(w * .79, h * .32);
-    final route = Path()
-      ..moveTo(start.dx, start.dy)
-      ..cubicTo(w * .38, h * .72, w * .40, h * .18, w * .57, h * .30)
-      ..quadraticBezierTo(w * .68, h * .41, end.dx, end.dy);
-    canvas.drawPath(
-      route,
-      Paint()
-        ..color = const Color(0xff72b49a)
-        ..strokeWidth = 3
-        ..style = PaintingStyle.stroke,
-    );
-    canvas.drawCircle(start, 6, Paint()..color = mint);
-    canvas.drawCircle(end, 21, Paint()..color = const Color(0xff365b55));
-    canvas.drawCircle(end, 10, Paint()..color = sand);
-  }
-
-  @override
-  bool shouldRepaint(covariant _RouteArtwork oldDelegate) => false;
 }
