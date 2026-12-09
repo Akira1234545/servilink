@@ -2,11 +2,27 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/catalog.dart';
+import '../local/recent_services_store.dart';
 import '../repositories/servilink_repository.dart';
 
 class DashboardModel extends ChangeNotifier {
-  DashboardModel(this.repository);
+  DashboardModel(this.repository, {this.recentStore});
   final ServiLinkRepository repository;
+  final RecentServicesStore? recentStore;
+  List<String> recentServiceIds = [];
+
+  Future<void> recordVisit(String serviceId) async {
+    final store = recentStore;
+    if (store == null) return;
+    try {
+      await store.record(repository.userId, serviceId);
+      recentServiceIds = await store.load(repository.userId);
+      if (!_disposed) notifyListeners();
+    } catch (_) {
+      // A browser with blocked storage can still browse the online catalog.
+    }
+  }
+
   RecordData profile = {};
   List<RecordData> categories = [];
   List<RecordData> requests = [];
@@ -37,6 +53,11 @@ class DashboardModel extends ChangeNotifier {
   }
 
   Future<void> _load() async {
+    try {
+      recentServiceIds = await recentStore?.load(repository.userId) ?? [];
+    } catch (_) {
+      recentServiceIds = [];
+    }
     await repository.ensureProfile();
     profile = await repository.profile();
     categories = await repository.categories();

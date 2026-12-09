@@ -11,7 +11,7 @@ ServiLink permite encontrar servicios en Cochabamba, publicar ofertas y seguir u
 
 ## Esquema de persistencia
 
-Flutter organiza las pantallas, el modelo y el repositorio. Supabase Auth gestiona sesiones. PostgreSQL guarda perfiles, servicios, solicitudes, cotizaciones, citas, favoritos y reseñas. Supabase Storage guarda las fotos de las publicaciones. El mapa usa OpenStreetMap con flutter_map. La versión entregada requiere incorporar una base local con datos funcionales y trasladar la carga obligatoria a Cloudinary.
+Flutter organiza las pantallas, el modelo y el repositorio. Supabase Auth gestiona sesiones. PostgreSQL guarda perfiles, servicios, solicitudes, cotizaciones, citas, favoritos y reseñas. Sembast conserva las fichas consultadas por cuenta en el dispositivo. Las fotos existentes están en Supabase Storage. El código admite cargas nuevas a Cloudinary una vez configurado su entorno. El mapa usa OpenStreetMap con flutter_map.
 
 ## Aporte individual
 
@@ -31,14 +31,14 @@ Flutter organiza las pantallas, el modelo y el repositorio. Supabase Auth gestio
 
 | Criterio y puntaje | Estado y evidencia |
 | --- | --- |
-| Trello, 10 | Tablero e historial disponibles. Falta ajustar listas y completar responsable, criterio y enlace por tarjeta. |
+| Trello, 10 | Tablero e historial disponibles con las cinco listas requeridas. Falta completar responsable, criterio y enlace de las tarjetas históricas. |
 | GitHub, 15 | Fuente y README en main. Los commits identifican el aporte del integrante. |
-| MVVM y rutas, 10 | Estructura disponible. Falta integrar go_router para al menos cuatro pantallas. |
-| Base local y nube, 15 | Supabase verificado. Falta base local funcional. |
+| MVVM y rutas, 10 | Estructura MVVM y seis rutas declaradas con go_router. |
+| Base local y nube, 15 | Supabase verificado. Sembast conserva y recupera las fichas después de reabrir la base local. |
 | Autenticación, 10 | Supabase Auth funciona. El apartado técnico admite otra opción. La rúbrica menciona Firebase y conviene confirmar cómo se calificará la equivalencia. |
-| OSM y Cloudinary, 15 | OSM operativo con marcadores. Falta verificar carga y visualización en Cloudinary. |
+| OSM y Cloudinary, 15 | OSM operativo. Integración de Cloudinary preparada. Falta configurar el entorno y verificar carga y visualización. |
 | Asincronía, validaciones y errores, 10 | Operaciones asíncronas, formularios y mensajes de error implementados. |
-| Pruebas, README e informe, 5 | Nueve pruebas Flutter aprobadas. README e informe disponibles. |
+| Pruebas, README e informe, 5 | Diez pruebas Flutter aprobadas. README e informe disponibles. |
 | Presentación y defensa, 10 | Diapositivas y guion disponibles. Falta grabar y enlazar el video con participación del integrante. |
 
 Fuente: consigna «Proyecto_Final_Flutter.docx». La entrega formal se presenta en Teams al cierre del sprint.

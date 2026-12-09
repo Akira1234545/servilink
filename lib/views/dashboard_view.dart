@@ -28,14 +28,35 @@ const statuses = {
 };
 
 class DashboardView extends StatefulWidget {
-  const DashboardView({super.key});
+  const DashboardView({
+    this.initialSection = 0,
+    this.onSectionChanged,
+    super.key,
+  });
+
+  final int initialSection;
+  final ValueChanged<int>? onSectionChanged;
 
   @override
   State<DashboardView> createState() => _DashboardViewState();
 }
 
 class _DashboardViewState extends State<DashboardView> {
-  int section = 0;
+  late int section = widget.initialSection;
+
+  @override
+  void didUpdateWidget(covariant DashboardView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialSection != widget.initialSection) {
+      section = widget.initialSection;
+    }
+  }
+
+  void goSection(int index) {
+    setState(() => section = index);
+    widget.onSectionChanged?.call(index);
+  }
+
   bool incomingRequests = true;
   String? requestFilter;
   String? requestFocus;
@@ -54,6 +75,8 @@ class _DashboardViewState extends State<DashboardView> {
   }
 
   Future<void> details(DashboardModel model, Service service) async {
+    await model.recordVisit(service.id);
+    if (!mounted) return;
     final owned = service.owner == model.repository.userId;
     final selection = await Navigator.of(context).push<ServicePageAction>(
       MaterialPageRoute(
@@ -217,8 +240,7 @@ class _DashboardViewState extends State<DashboardView> {
             ? null
             : NavigationBar(
                 selectedIndex: section,
-                onDestinationSelected: (index) =>
-                    setState(() => section = index),
+                onDestinationSelected: goSection,
                 labelBehavior:
                     NavigationDestinationLabelBehavior.onlyShowSelected,
                 destinations: [
@@ -244,8 +266,7 @@ class _DashboardViewState extends State<DashboardView> {
                     labelType: extended
                         ? NavigationRailLabelType.none
                         : NavigationRailLabelType.all,
-                    onDestinationSelected: (index) =>
-                        setState(() => section = index),
+                    onDestinationSelected: goSection,
                     destinations: [
                       for (var index = 0; index < labels.length; index++)
                         NavigationRailDestination(
@@ -343,6 +364,7 @@ class _DashboardViewState extends State<DashboardView> {
         requestFilter = selected.filter;
         requestFocus = null;
       });
+      widget.onSectionChanged?.call(selected.section);
     }
   }
 
@@ -372,6 +394,7 @@ class _DashboardViewState extends State<DashboardView> {
       requestFilter = null;
       requestFocus = selected['id'] as String;
     });
+    widget.onSectionChanged?.call(3);
   }
 
   Widget explore(DashboardModel model) {
@@ -411,7 +434,7 @@ class _DashboardViewState extends State<DashboardView> {
                             ),
                             const SizedBox(height: 20),
                             FilledButton.tonalIcon(
-                              onPressed: () => setState(() => section = 1),
+                              onPressed: () => goSection(1),
                               icon: const Icon(Icons.map_outlined),
                               label: const Text('Ver mapa'),
                             ),
@@ -1201,15 +1224,17 @@ class _DashboardViewState extends State<DashboardView> {
                         ActionChip(
                           label: Text('$published publicados'),
                           avatar: const Icon(Icons.storefront_outlined),
-                          onPressed: () => setState(() => section = 2),
+                          onPressed: () => goSection(2),
                         ),
                         ActionChip(
                           label: Text('$received recibidas'),
                           avatar: const Icon(Icons.inbox_outlined),
-                          onPressed: () => setState(() {
-                            section = 3;
+                          onPressed: () {
                             incomingRequests = true;
-                          }),
+                            requestFocus = null;
+                            requestFilter = null;
+                            goSection(3);
+                          },
                         ),
                       ],
                     ),

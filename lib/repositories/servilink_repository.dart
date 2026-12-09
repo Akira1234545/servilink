@@ -1,6 +1,8 @@
+import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/catalog.dart';
@@ -11,6 +13,45 @@ class ServiLinkRepository {
 
   Future<String> uploadServicePhoto(Uint8List bytes, String type) async {
     final suffix = type.split('/').last;
+    const cloudName = String.fromEnvironment('CLOUDINARY_CLOUD_NAME');
+    const preset = String.fromEnvironment('CLOUDINARY_UPLOAD_PRESET');
+    if (cloudName.isNotEmpty || preset.isNotEmpty) {
+      if (cloudName.isEmpty || preset.isEmpty) {
+        throw StateError('Falta configurar Cloudinary');
+      }
+      final request =
+          http.MultipartRequest(
+              'POST',
+              Uri.https('api.cloudinary.com', '/v1_1/$cloudName/image/upload'),
+            )
+            ..fields['upload_preset'] = preset
+            ..files.add(
+              http.MultipartFile.fromBytes(
+                'file',
+                bytes,
+                filename: 'foto.$suffix',
+              ),
+            );
+      final transport = http.Client();
+      try {
+        final response = await http.Response.fromStream(
+          await transport.send(request),
+        ).timeout(const Duration(seconds: 35));
+        if (response.statusCode != 200) {
+          throw StateError('Cloudinary rechazó la imagen');
+        }
+        final url =
+            (jsonDecode(response.body) as Map<String, dynamic>)['secure_url']
+                as String;
+        if (!isServicePhotoUrl(url) ||
+            Uri.parse(url).host != 'res.cloudinary.com') {
+          throw StateError('Cloudinary devolvió un enlace inválido');
+        }
+        return url;
+      } finally {
+        transport.close();
+      }
+    }
     final random = Random.secure();
     final token = List.generate(
       16,

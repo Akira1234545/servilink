@@ -116,6 +116,25 @@ class ActivityPanel extends StatelessWidget {
                 onTap: () => onService(service),
               ),
             ),
+          const SizedBox(height: 16),
+          Text(
+            'Consultados en este dispositivo',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          if (model.recentServiceIds.isEmpty)
+            const Text('Abre una ficha para añadirla al historial local.'),
+          for (final id in model.recentServiceIds)
+            if (model.services
+                    .where((service) => service.id == id && service.isPublished)
+                    .firstOrNull
+                case final recent?)
+              Card(
+                child: ListTile(
+                  leading: const Icon(Icons.history),
+                  title: Text(recent.title),
+                  onTap: () => onService(recent),
+                ),
+              ),
         ],
       );
     },

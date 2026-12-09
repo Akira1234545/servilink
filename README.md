@@ -6,6 +6,10 @@ Aplicación Flutter para Android y Web que conecta clientes con profesionales in
 
 ## Configuración
 
+La navegación principal usa `go_router` para Explorar, Mapa, Mis servicios, Solicitudes, Calendario y Perfil. El panel de actividad recupera las últimas fichas consultadas de una base Sembast por dispositivo. En web se guarda en IndexedDB y en Android se guarda en un archivo de datos de la aplicación. Supabase conserva el catálogo, los expedientes y los favoritos sincronizados.
+
+Para usar Cloudinary con fotos nuevas, agrega `CLOUDINARY_CLOUD_NAME` y `CLOUDINARY_UPLOAD_PRESET` a `.servilink.local.json`. Usa el nombre público del entorno y un preset unsigned de imágenes configurado para la demo. El API Secret debe quedarse fuera del cliente y del repositorio. Con ambas variables vacías, el portafolio sigue usando Supabase Storage.
+
 Las migraciones en `supabase/migrations/` crean y amplían perfiles, categorías, servicios y solicitudes con RLS. Aplícalas en orden de fecha. La migración `servilink_service_pages` añade características, enlaces de fotos e historial de solicitudes. Aplícala antes de guardar una publicación con esta versión.
 
 En el espacio de trabajo configurado, ejecuta `flutter run -d chrome --dart-define-from-file=.servilink.local.json`. Ese archivo local contiene la URL y la clave publicable, y está excluido de Git.
