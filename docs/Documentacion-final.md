@@ -71,3 +71,17 @@ En otra PC basta un navegador con internet para usar la versión alojada. Para d
 Las migraciones se aplican en orden. Para publicar web, compila con flutter build web --base-href /servilink/ y despliega los archivos generados a gh-pages. Para Android, usa flutter build apk --debug con la misma configuración y verifica el dispositivo con adb devices.
 
 La presentación cubre una entrega académica funcional. Sigue en revisión la repetición desde ambas interfaces de todo el recorrido ampliado con dos cuentas. La aplicación registra el flujo de servicio y las cotizaciones. Los cobros y la adopción comercial quedan fuera del alcance demostrado.
+
+## 8. Criterios de aprobación
+
+La Tarea 1 establece el criterio «Proyecto creado, organización definida y herramientas de trabajo configuradas». Se cumple con el proyecto Flutter, la planificación en Trello y el código publicado en GitHub. La siguiente matriz propone criterios verificables para evaluar la entrega final.
+
+| ID | Criterio verificable | Resultado y evidencia |
+| --- | --- | --- |
+| CA01 | El código, la planificación y los entregables se pueden consultar. | Cumple. GitHub contiene el código y los archivos finales. Trello enlaza la entrega. |
+| CA02 | Una cuenta puede iniciar sesión y consultar el catálogo, el mapa y la ficha de un servicio. | Cumple. Se verificó la sesión web y la apertura de fichas. El mapa se probó desde el navegador. |
+| CA03 | El proveedor puede gestionar una publicación y guardar una foto que aparezca al reabrir la ficha. | Cumple. Se verificó la carga persistente de una imagen de prueba. |
+| CA04 | Dos cuentas pueden publicar y solicitar el servicio de la otra y consultar el historial. | Cumple para el flujo básico. Se completaron dos solicitudes cruzadas desde la web. |
+| CA05 | La contratación registra cotización, cita, ajustes, entrega y reseña con permisos por cuenta. | Verificado en Supabase. Queda en revisión repetir el recorrido ampliado completo desde las pantallas con dos cuentas. |
+| CA06 | La web pública carga mediante HTTPS y el APK arranca en Android. | Cumple. Se comprobó la web autenticada y se verificó el arranque después de instalar el APK por USB. |
+| CA07 | La demostración ofrece casos diferenciados que se pueden consultar sin crear datos durante la exposición. | Cumple. Ocho casos simulados en Supabase, con solicitudes pendientes, aceptadas, completadas y rechazadas. |
