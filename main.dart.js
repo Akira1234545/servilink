@@ -113861,7 +113861,7 @@ BP(){var s=0,r=A.w(t.xF),q,p=this,o,n
 var $async$BP=A.r(function(a,b){if(a===1)return A.t(b,r)
 for(;;)switch(s){case 0:n=J
 s=3
-return A.l(p.a.ec("services").tv("*, categories(name), profiles(full_name, description, specialty, coverage_area)").w1("created_at",!1),$async$BP)
+return A.l(p.a.ec("services").tv("*, categories(name), profiles!services_professional_id_fkey(full_name, description, specialty, coverage_area)").w1("created_at",!1),$async$BP)
 case 3:o=n.mw(b,A.bmk(),t.BI)
 o=A.a0(o,o.$ti.i("aC.E"))
 q=o
@@ -115449,8 +115449,8 @@ var $async$t8=A.r(function(a2,a3){if(a2===1){o.push(a3)
 s=p}for(;;)switch(s){case 0:m.M(new A.aPk(m))
 p=4
 l=new A.akc()
-d=m.gpG()
-k=5-d.length
+c=m.gpG()
+k=5-c.length
 j=null
 s=J.c(k,1)?7:9
 break
@@ -115458,34 +115458,35 @@ case 7:s=10
 return A.l(l.aMY(!1,B.ul),$async$t8)
 case 10:i=a3
 h=A.b([],t.FQ)
-if(i!=null)J.eo(h,i)
+g=i
+if(g!=null)J.eo(h,g)
 j=h
 s=8
 break
 case 9:s=11
 return A.l(l.HG(k,!1),$async$t8)
 case 11:j=a3
-case 8:h=J.b9(j),c=t.d
+case 8:h=J.b9(j),g=t.d
 case 12:if(!h.u()){s=13
-break}g=h.gL()
-if(m.c==null||d.length===5){s=13
+break}f=h.gL()
+if(m.c==null||c.length===5){s=13
 break}s=14
-return A.l(J.bam(g),$async$t8)
+return A.l(J.bam(f),$async$t8)
 case 14:if(a3>5242880){b=m.c
-if(b!=null){b=b.a7(c).f
+if(b!=null){b=b.a7(g).f
 a=A.Y("Cada foto puede pesar hasta 5 MB.",null,null,null,null,null,null,null)
 b.hS(new A.ia(a,null,null,null,null,null,null,null,null,null,null,null,null,B.bq,!1,null,null,null,B.z,null))}s=12
 break}s=15
-return A.l(g.SN(),$async$t8)
-case 15:f=a3
+return A.l(f.SN(),$async$t8)
+case 15:e=a3
 if(m.c==null){n=[1]
 s=5
-break}e=A.bj5(f)
-if(e==null){b=m.c.a7(c).f
+break}d=A.bj5(e)
+if(d==null){b=m.c.a7(g).f
 a=A.Y("Elige una imagen JPEG, PNG o WebP.",null,null,null,null,null,null,null)
 b.hS(new A.ia(a,null,null,null,null,null,null,null,null,null,null,null,null,B.bq,!1,null,null,null,B.z,null))
 s=12
-break}new A.aPl(m,f,e).$0()
+break}new A.aPl(m,e,d).$0()
 m.c.cL()
 s=12
 break
